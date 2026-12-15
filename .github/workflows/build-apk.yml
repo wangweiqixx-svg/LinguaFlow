@@ -74,10 +74,6 @@ jobs:
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" -I "$RUNNER_TEMP/jvm-target.gradle" assembleDebug --stacktrace
 
-
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug --stacktrace
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
