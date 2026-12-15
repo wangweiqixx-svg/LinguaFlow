@@ -40,6 +40,20 @@ jobs:
           test -n "$FILE"
           echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
+            - name: Align Java and Kotlin targets
+        run: |
+          cat >> "$PROJECT_DIR/app/build.gradle.kts" <<'EOF'
+
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
+
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug --stacktrace
 
