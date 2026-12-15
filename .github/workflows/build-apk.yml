@@ -56,6 +56,25 @@ jobs:
           }
           EOF
 
+          
+      - name: Create JVM target configuration
+        run: |
+          cat > "$RUNNER_TEMP/jvm-target.gradle" <<'EOF'
+          allprojects {
+              tasks.withType(JavaCompile).configureEach {
+                  sourceCompatibility = "17"
+                  targetCompatibility = "17"
+              }
+              tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                  kotlinOptions.jvmTarget = "17"
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" -I "$RUNNER_TEMP/jvm-target.gradle" assembleDebug --stacktrace
+
+
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug --stacktrace
 
