@@ -33,14 +33,16 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
+        shell: bash
         run: |
           mkdir extracted
           unzip -q LinguaFlow-Android-v0.2.0-dev-1.zip -d extracted
-          FILE=$(find extracted -name settings.gradle.kts -o -name settings.gradle | head -n 1)
+          FILE=$(find extracted \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
           test -n "$FILE"
           echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
-            - name: Align Java and Kotlin targets
+      - name: Align Java and Kotlin targets
+        shell: bash
         run: |
           cat >> "$PROJECT_DIR/app/build.gradle.kts" <<'EOF'
 
