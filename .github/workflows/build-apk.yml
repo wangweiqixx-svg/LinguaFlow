@@ -3,7 +3,8 @@ name: Build LinguaFlow APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -12,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,44 +37,55 @@ jobs:
       - name: Extract project
         shell: bash
         run: |
-          mkdir extracted
+          mkdir -p extracted
           unzip -q LinguaFlow-Android-v0.2.0-dev-1.zip -d extracted
-          FILE=$(find extracted \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
-          test -n "$FILE"
-          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
 
-      - name: Align Java and Kotlin targets
+          FILE=$(find extracted \
+            \( -name settings.gradle.kts -o -name settings.gradle \) \
+            -print -quit)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: Cannot find Gradle project"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+          echo "Found project: $(dirname "$FILE")"
+
+      - name: Configure Java target
         shell: bash
         run: |
-          cat >> "$PROJECT_DIR/app/build.gradle.kts" <<'EOF'
-
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-
-          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
-          }
-          EOF
-
-          
-      - name: Create JVM target configuration
-        run: |
           cat > "$RUNNER_TEMP/jvm-target.gradle" <<'EOF'
+          import org.gradle.api.tasks.compile.JavaCompile
+
           allprojects {
               tasks.withType(JavaCompile).configureEach {
-                  sourceCompatibility = "17"
-                  targetCompatibility = "17"
-              }
-              tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                  kotlinOptions.jvmTarget = "17"
+                  sourceCompatibility = '17'
+                  targetCompatibility = '17'
               }
           }
           EOF
 
       - name: Build APK
-        run: gradle -p "$PROJECT_DIR" -I "$RUNNER_TEMP/jvm-target.gradle" assembleDebug --stacktrace
+        run: |
+          gradle -p "$PROJECT_DIR" \
+            -I "$RUNNER_TEMP/jvm-target.gradle" \
+            assembleDebug \
+            --stacktrace
+
+      - name: Check APK
+        shell: bash
+        run: |
+          APK=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" \
+            -name "*.apk" -print -quit)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK was not generated"
+            exit 1
+          fi
+
+          echo "APK generated: $APK"
+          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
